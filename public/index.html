@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#f7fafd">
+<meta name="description" content="FamilyEuropeCard 2026: a Muslim-friendly winter travel companion for families in Amsterdam, Cologne, Brussels and Vienna, December 2026.">
+<title>FamilyEuropeCard 2026 · DecTravel26 Guide</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,650&family=Nunito+Sans:opsz,wght@6..12,400;6..12,600;6..12,750&family=Amiri&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>❄️</text></svg>">
+</head>
+<body>
+<div class="snow" aria-hidden="true"></div>
+<header class="top">
+  <div>
+    <div class="brand">FamilyEuropeCard <span>2026</span></div>
+    <div class="sub">December family travel companion</div>
+  </div>
+  <button class="snowbtn small" data-act="snow" aria-label="Snow Check">❄️</button>
+</header>
+<main id="view" tabindex="-1"></main>
+<nav class="tabs" aria-label="Main">
+  <button data-tab="today"><span>🏠</span>Today</button>
+  <button data-tab="explore"><span>🧭</span>Explore</button>
+  <button data-tab="prayer"><span>🕌</span>Prayer</button>
+  <button data-tab="practical"><span>🧰</span>Practical</button>
+  <button data-tab="saved"><span>⭐</span>Saved</button>
+</nav>
+<div class="sheet" id="sheet" hidden><div class="sheet-card" role="dialog" aria-modal="true" aria-labelledby="sheet-title"></div></div>
+<footer class="foot">DecTravel26 Guide v1.0 · Researched December 2026 · Prayer times are calculated (MWL): confirm with local mosques · Not a fatwa or official travel advice</footer>
+<script type="module" src="app.js"></script>
+</body>
+</html>
