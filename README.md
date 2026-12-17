@@ -4,6 +4,14 @@ A Muslim-friendly, multigenerational winter travel companion for a family trip t
 
 **Live:** https://dectravel26-guide.listedin.org
 
+## What's new in v1.0.1 · Collector Cards 🃏
+
+- A new **Cards** tab with 35 collectible place cards in 6 decks: **Cologne**, **Utrecht & around** (De Haar Castle, Gouda), **Den Haag & around** (Scheveningen, Madurodam, Delft, Leiden), **Brussels**, **Amsterdam** (Zaanse Schans) and **Groningen** (Bourtange).
+- Each card has an animated winter-night illustration (pure SVG), what the place is, a "Did you know?" fact, why to visit, Wow/Kids/Cosy stats, and a **taste card** with a local dish and a Muslim-friendly note (🟢 usually fine · 🟡 ask first).
+- Rarity foils: **Legendary** shiny gold ★★★, **Rare** shiny silver ★★, **Classic** ice blue ★. Gold and silver cards have a holographic sheen that follows your finger or mouse.
+- Tap a card to flip it, and tap **Collect** once you have visited. Album progress is stored on the phone only.
+- Data: `public/data/collector.js` · art: `public/collector-art.js`.
+
 ## What's in v1.0
 
 - **Today:** greeting, current city, **Snow Check** (live weather for Amsterdam, Vienna, Cologne and Brussels), next-prayer strip with countdown, Practical shortcuts and swipeable theme tiles.

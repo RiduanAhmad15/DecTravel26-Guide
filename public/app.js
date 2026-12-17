@@ -5,6 +5,8 @@ import brussels from './data/brussels.js';
 import vienna from './data/vienna.js';
 import { prayerTimes, qibla, NAMES, fmt, cityToday, nextPrayer } from './prayer.js';
 import { snowCheck, cue, describe } from './weather.js';
+import { DECKS, RARITY, COLLECTOR } from './data/collector.js';
+import { artSVG } from './collector-art.js';
 
 const CITIES = { amsterdam, cologne, brussels, vienna };
 const SNOW_CITIES = [amsterdam, vienna, cologne, brussels];
@@ -16,7 +18,7 @@ const store = {
   get(k, d) { try { return JSON.parse(localStorage.getItem('fec26.' + k)) ?? d; } catch { return d; } },
   set(k, v) { try { localStorage.setItem('fec26.' + k, JSON.stringify(v)); } catch {} }
 };
-let state = { city: store.get('city', 'amsterdam'), asr: store.get('asr', 1), saved: new Set(store.get('saved', [])), jamakStep: 0 };
+let state = { city: store.get('city', 'amsterdam'), asr: store.get('asr', 1), saved: new Set(store.get('saved', [])), collected: new Set(store.get('collected', [])), jamakStep: 0 };
 const view = document.getElementById('view');
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 const go = h => { location.hash = h; };
@@ -37,6 +39,53 @@ function cardHTML(c, { showCity = false } = {}) {
     <div class="meta"><span>📍 ${esc(c.location)}</span><span>Source: <a href="${esc(c.srcUrl)}" target="_blank" rel="noopener">${esc(c.srcLabel)}</a></span><span class="visual">Visual: ${esc(c.visual)}</span></div>
   </article>`;
 }
+
+
+// ───── Collector Cards (v1.0.1) ─────
+const DECK = Object.fromEntries(DECKS.map(d => [d.id, d]));
+const CC = COLLECTOR.map((c, i) => {
+  const deck = DECK[c.deck], n = COLLECTOR.filter((x, k) => x.deck === c.deck && k <= i).length;
+  return { ...c, id: `${deck.code}-${String(n).padStart(2, '0')}`, no: n, of: COLLECTOR.filter(x => x.deck === c.deck).length };
+});
+const statBar = (label, v, icon) => `<div class="st"><span>${icon} ${label}</span><i><b style="width:${v * 10}%"></b></i><em>${v}</em></div>`;
+function ccHTML(c) {
+  const deck = DECK[c.deck], r = RARITY[c.rarity], got = state.collected.has(c.id);
+  return `<article class="cc r-${c.rarity}${got ? ' got' : ''}" data-cc="${c.id}" tabindex="0" aria-label="${esc(c.name)} collector card, ${r.label}. Tap to flip.">
+    <div class="cc-inner">
+      <div class="cc-face cc-front">
+        <div class="cc-top"><b>${esc(c.name)}</b><span class="cc-stars" aria-label="${r.label}">${r.stars}</span></div>
+        <div class="cc-art">${artSVG(c, deck)}<span class="cc-type">${esc(c.type)}</span><span class="cc-flag">${deck.flag}</span>${got ? '<span class="cc-got">✓ Collected</span>' : ''}</div>
+        <p class="cc-what">${esc(c.what)}</p>
+        <div class="cc-stats">${statBar('Wow', c.stats[0], '🤩')}${statBar('Kids', c.stats[1], '🧒')}${statBar('Cosy', c.stats[2], '🔥')}</div>
+        <div class="cc-foot"><span>${deck.code} · ${String(c.no).padStart(2, '0')}/${String(c.of).padStart(2, '0')}</span><span class="cc-rar">${r.label}</span><span>Flip ↻</span></div>
+        <div class="cc-holo" aria-hidden="true"></div>
+      </div>
+      <div class="cc-face cc-back">
+        <div class="cc-top"><b>${esc(c.name)}</b><span class="cc-stars">${r.stars}</span></div>
+        <h4>✨ Did you know?</h4><p>${esc(c.fact)}</p>
+        <h4>💙 Why visit</h4><p>${esc(c.why)}</p>
+        <div class="dish"><div class="plate" aria-hidden="true"><span>${c.dish.emoji}</span></div>
+          <div><small>Taste card</small><b>${esc(c.dish.name)}</b><p>${esc(c.dish.line)}</p><span class="diet">${esc(c.dish.diet)}</span></div></div>
+        <div class="cc-foot back"><span>📍 ${esc(c.where)}</span><button class="collect" data-collect="${c.id}" aria-pressed="${got}">${got ? '✓ Collected' : '＋ Collect'}</button></div>
+      </div>
+    </div>
+  </article>`;
+}
+function renderCards(deckId) {
+  const deck = DECK[deckId] ? deckId : '';
+  const list = CC.filter(c => !deck || c.deck === deck);
+  const got = CC.filter(c => state.collected.has(c.id)).length, gold = CC.filter(c => c.rarity === 'gold');
+  const goldGot = gold.filter(c => state.collected.has(c.id)).length;
+  view.innerHTML = `<section class="cc-hero"><h1>🃏 Collector Cards</h1><p>Tap a card to flip it. Mark each place you visit to fill your album.</p>
+      <div class="cc-prog"><div><b>${got}</b>/${CC.length} collected</div><div class="bar"><i style="width:${(got / CC.length * 100).toFixed(1)}%"></i></div><div>✨ ${goldGot}/${gold.length} legendary</div></div>
+      <div class="cc-legend"><span class="lg gold">★★★ Legendary</span><span class="lg silver">★★ Rare</span><span class="lg classic">★ Classic</span></div></section>
+    <div class="chips"><button class="chip ${deck ? '' : 'on'}" data-go="#cards">All decks</button>${DECKS.map(d =>
+      `<button class="chip ${deck === d.id ? 'on' : ''}" data-go="#cards/${d.id}">${d.flag} ${d.name} <small>${CC.filter(c => c.deck === d.id && state.collected.has(c.id)).length}/${CC.filter(c => c.deck === d.id).length}</small></button>`).join('')}</div>
+    ${DECKS.filter(d => !deck || d.id === deck).map(d => `<div class="sec"><h2>${d.flag} ${d.name}</h2><span class="legend">${list.filter(c => c.deck === d.id).length} cards</span></div>
+      <div class="cc-grid">${list.filter(c => c.deck === d.id).map(ccHTML).join('')}</div>`).join('')}
+    <p class="legend" style="margin-top:16px">Facts are history and trivia; opening hours, tickets and events change, so check the official site before you go. 🟢 = usually fine · 🟡 = ask first.</p>`;
+}
+const ccBanner = () => `<button class="ccbanner" data-go="#cards"><span class="cb-fan"><i></i><i></i><i></i></span><span><b>Collector Cards</b><small>${CC.length} cards · 6 decks · ✨ ${CC.filter(c => c.rarity === 'gold').length} legendary · ${CC.filter(c => state.collected.has(c.id)).length} collected</small></span><span class="cb-go">→</span></button>`;
 
 function greeting(tz) {
   const h = +new Date().toLocaleString('en-GB', { hour: '2-digit', hour12: false, timeZone: tz });
@@ -62,6 +111,7 @@ function renderToday() {
     ${cityChips(city.id)}
     <button class="snowbtn" data-act="snow"><span class="flake">❄️</span><span><b>Snow Check</b><small>Live winter weather · Amsterdam, Vienna, Cologne, Brussels</small></span></button>
     ${prayerStrip(city)}
+    ${ccBanner()}
     <div class="quick">
       <button data-go="#practical/tips"><span>🚻</span>Toilets</button>
       <button data-go="#practical/transport"><span>🚋</span>Transport</button>
@@ -78,7 +128,7 @@ function renderToday() {
 }
 
 function renderExplore() {
-  view.innerHTML = `<h1>Explore</h1><p class="legend">Four cities are fully researched in this release. The rest of your trip arrives in later rounds.</p>
+  view.innerHTML = `<h1>Explore</h1>${ccBanner()}<p class="legend">Four cities are fully researched in this release. The rest of your trip arrives in later rounds.</p>
     ${DESTINATIONS.map(d => `<div class="country">${d.flag} ${d.country}</div><div class="cities">${d.cities.map(id => {
       const c = CITIES[id];
       return c ? `<button class="city" data-go="#city/${c.id}"><b>${c.name}</b><small>${c.cards.length} cards · city guide</small></button>`
@@ -196,11 +246,24 @@ function route() {
   const [tab, a, b] = (location.hash.slice(1) || 'today').split('/');
   const main = tab === 'city' ? 'explore' : tab;
   document.querySelectorAll('.tabs button').forEach(btn => btn.classList.toggle('on', btn.dataset.tab === main));
-  ({ today: renderToday, explore: renderExplore, city: () => renderCity(a, b), prayer: renderPrayer, practical: () => renderPractical(a), saved: renderSaved }[tab] || renderToday)();
+  ({ today: renderToday, explore: renderExplore, city: () => renderCity(a, b), prayer: renderPrayer, practical: () => renderPractical(a), saved: renderSaved, cards: () => renderCards(a) }[tab] || renderToday)();
   if (tab !== 'practical') window.scrollTo(0, 0);
 }
 
 document.addEventListener('click', e => {
+  const col = e.target.closest('[data-collect]');
+  if (col) {
+    const id = col.dataset.collect; state.collected.has(id) ? state.collected.delete(id) : state.collected.add(id);
+    store.set('collected', [...state.collected]);
+    const card = col.closest('.cc'), on = state.collected.has(id);
+    card.classList.toggle('got', on); col.textContent = on ? '✓ Collected' : '＋ Collect'; col.setAttribute('aria-pressed', on);
+    if (on) { card.classList.add('burst'); setTimeout(() => card.classList.remove('burst'), 900); }
+    const art = card.querySelector('.cc-art'); art.querySelector('.cc-got')?.remove(); if (on) art.insertAdjacentHTML('beforeend', '<span class="cc-got">✓ Collected</span>');
+    const prog = document.querySelector('.cc-prog b'); if (prog) prog.textContent = state.collected.size;
+    return;
+  }
+  const flip = e.target.closest('.cc');
+  if (flip && !e.target.closest('a,button')) { flip.classList.toggle('flipped'); return; }
   const t = e.target.closest('button,[data-go]'); if (!t) return;
   const d = t.dataset;
   if (d.tab) go('#' + d.tab);
@@ -219,7 +282,18 @@ document.addEventListener('click', e => {
   else if ('close' in d) closeSheet();
 });
 document.getElementById('sheet').addEventListener('click', e => { if (e.target.id === 'sheet') closeSheet(); });
-document.addEventListener('keydown', e => { if (e.key === 'Escape') closeSheet(); });
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape') closeSheet();
+  if ((e.key === 'Enter' || e.key === ' ') && e.target.classList?.contains('cc')) { e.preventDefault(); e.target.classList.toggle('flipped'); }
+});
+// Holographic tilt: the foil follows the finger / mouse.
+document.addEventListener('pointermove', e => {
+  const card = e.target.closest?.('.cc'); if (!card || card.classList.contains('flipped')) return;
+  const r = card.getBoundingClientRect(), x = (e.clientX - r.left) / r.width, y = (e.clientY - r.top) / r.height;
+  card.style.setProperty('--mx', (x * 100).toFixed(1) + '%'); card.style.setProperty('--my', (y * 100).toFixed(1) + '%');
+  if (e.pointerType === 'mouse') { card.style.setProperty('--rx', ((0.5 - y) * 10).toFixed(2) + 'deg'); card.style.setProperty('--ry', ((x - 0.5) * 12).toFixed(2) + 'deg'); }
+});
+document.addEventListener('pointerout', e => { const card = e.target.closest?.('.cc'); if (card && !card.contains(e.relatedTarget)) { card.style.setProperty('--rx', '0deg'); card.style.setProperty('--ry', '0deg'); } });
 setInterval(() => document.querySelectorAll('[data-countdown]').forEach(el => {
   const ms = +el.dataset.countdown - Date.now(); if (ms < 0) return route(); el.textContent = 'in ' + countdown(ms);
 }), 30000);
